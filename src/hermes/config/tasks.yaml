@@ -1,0 +1,59 @@
+filter_task:
+  description: >
+    Analyze the incoming email from "{sender}" with subject "{subject}".
+    The full email body is: 
+    "{body}"
+
+    Your responsibilities are:
+    1. Classify the email as 'Spam', 'Newsletter', 'Cold Outreach', or 'Legitimate'.
+    2. If it is Spam, Newsletter, or Cold Outreach, mark the status as 'SKIP' and let 'SKIP' be the only output you give.
+    3. Also Check if a Legitimate email needs replying because all mails are not spam, newsletters, or cold outreach yet they still do not need replying because, they just want to convey an information. Also for some emails the sender email starts with 'noreply' or 'no-reply' which means it is an automated email and does not require a reply. In this only output you should be giving out is 'SKIP' and nothing else.
+    4. So figure out if the email requires a reply or not. If it requires a reply, mark the status as 'REPLY' and determine the:
+       - Urgency (NONE/LOW/MEDIUM/HIGH)
+       - Required Tone (Formal/Casual/Urgent)
+    Do not use any tools. Rely solely on the text provided.
+  expected_output: >
+    A clear status report in this format:
+    STATUS: [REPLY / SKIP],
+    TYPE: [Category],
+    URGENCY: [NONE/LOW/MEDIUM/HIGH],
+    TONE: [Tone],
+    REASON: [Brief explanation]
+  agent: Zeus
+
+research_task:
+  description: >
+    Read the Status Report provided by the previous agent (Zeus).
+
+    CRITICAL CHECK:
+    - If the STATUS is 'SKIP', your output must be exactly: "NO ACTION".
+
+    If the STATUS is 'REPLY':
+    1. Analyze the email body to extract key questions or meeting requests.
+    2. (For this test) Simulate retrieving context: Assume the sender is a known professional contact and the user is generally free, unless the email implies a conflict.
+    3. Formulate a bulleted list of "Key Points" that the writer must include in the reply.
+  expected_output: >
+    A Context Briefing in this format:
+    ACTION: [PROCEED / NO ACTION],
+    RELATIONSHIP: [Professional / Personal],
+    KEY POINTS:
+    - Point 1,
+    - Point 2
+  agent: Athena
+
+draft_task:
+  description: >
+    Read the Context Briefing provided by the previous agent (Athena).
+
+    CRITICAL CHECK:
+    - If the ACTION is "NO ACTION", your output must be exactly: "NO ACTION".
+
+    If the ACTION is 'PROCEED':
+    1. Draft a high-quality email reply to "{sender}".
+    2. strict adherence to the TONE determined by Zeus.
+    3. Include all KEY POINTS identified by Athena.
+    4. Sign off with "Best regards, [Your Name]".
+  expected_output: >
+    The final email draft text. 
+    (Do not include markdown blocks like ```json, just the raw email text).
+  agent: Apollo
