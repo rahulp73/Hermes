@@ -1,3 +1,8 @@
 .env
 __pycache__/
 .DS_Store
+
+# Gmail OAuth credentials (keep private!)
+credentials.json
+token.json
+last_processed_email.txt

@@ -1,54 +1,75 @@
-# Hermes Crew
+# Hermes - Gmail Integration
 
-Welcome to the Hermes Crew project, powered by [crewAI](https://crewai.com). This template is designed to help you set up a multi-agent AI system with ease, leveraging the powerful and flexible framework provided by crewAI. Our goal is to enable your agents to collaborate effectively on complex tasks, maximizing their collective intelligence and capabilities.
+## Quick Start
 
-## Installation
-
-Ensure you have Python >=3.10 <3.14 installed on your system. This project uses [UV](https://docs.astral.sh/uv/) for dependency management and package handling, offering a seamless setup and execution experience.
-
-First, if you haven't already, install uv:
+### 1. Install Dependencies
 
 ```bash
-pip install uv
+cd c:\Users\Rahul\OneDrive\Documents\hermes
+uv sync
 ```
 
-Next, navigate to your project directory and install the dependencies:
+### 2. Set Up Gmail OAuth
 
-(Optional) Lock the dependencies and install them by using the CLI command:
-```bash
-crewai install
-```
-### Customizing
+Follow the detailed guide in [GMAIL_SETUP.md](GMAIL_SETUP.md) to:
 
-**Add your `OPENAI_API_KEY` into the `.env` file**
+1. Create Google Cloud project
+2. Enable Gmail API
+3. Download `credentials.json`
+4. Place it in project root
 
-- Modify `src/hermes/config/agents.yaml` to define your agents
-- Modify `src/hermes/config/tasks.yaml` to define your tasks
-- Modify `src/hermes/crew.py` to add your own logic, tools and specific args
-- Modify `src/hermes/main.py` to add custom inputs for your agents and tasks
-
-## Running the Project
-
-To kickstart your crew of AI agents and begin task execution, run this from the root folder of your project:
+### 3. Run Hermes
 
 ```bash
-$ crewai run
+uv run hermes
 ```
 
-This command initializes the hermes Crew, assembling the agents and assigning them tasks as defined in your configuration.
+On first run, a browser will open for OAuth authentication. Grant read-only Gmail access.
 
-This example, unmodified, will run the create a `report.md` file with the output of a research on LLMs in the root folder.
+## How It Works
 
-## Understanding Your Crew
+Hermes now automatically:
 
-The hermes Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
+1. **Fetches** unread emails from your Gmail
+2. **Parses** HTML content to plain text
+3. **Processes** each email through the crew:
+   - **Zeus** - Filters and analyzes emails
+   - **Athena** - Researches context
+   - **Apollo** - Drafts responses
+4. **Tracks** processed emails to avoid duplicates
 
-## Support
+## Features
 
-For support, questions, or feedback regarding the Hermes Crew or crewAI.
-- Visit our [documentation](https://docs.crewai.com)
-- Reach out to us through our [GitHub repository](https://github.com/joaomdmoura/crewai)
-- [Join our Discord](https://discord.com/invite/X4JWnZnxPb)
-- [Chat with our docs](https://chatg.pt/DWjSBZn)
+- ✅ OAuth authentication (secure, no passwords)
+- ✅ HTML email parsing
+- ✅ Automatic email tracking
+- ✅ Batch processing
+- ✅ Error handling
 
-Let's create wonders together with the power and simplicity of crewAI.
+## Files
+
+- `credentials.json` - OAuth credentials (download from Google Cloud)
+- `token.json` - Auto-generated OAuth token
+- `last_processed_email.txt` - Tracks last processed email
+
+**Important:** Add these to `.gitignore` - they contain sensitive data!
+
+## Configuration
+
+Edit `.env` to customize paths:
+
+```bash
+GMAIL_CREDENTIALS_PATH=credentials.json
+GMAIL_TOKEN_PATH=token.json
+```
+
+## Troubleshooting
+
+See [GMAIL_SETUP.md](GMAIL_SETUP.md) for detailed troubleshooting steps.
+
+## What Changed
+
+- **NEW**: `src/hermes/email_fetcher.py` - Gmail integration module
+- **MODIFIED**: `src/hermes/main.py` - Now fetches from Gmail
+- **MODIFIED**: `pyproject.toml` - Added Gmail dependencies
+- **MODIFIED**: `.env` - Added OAuth configuration

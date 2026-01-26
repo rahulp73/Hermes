@@ -18,28 +18,59 @@ os.environ['CREWAI_DISABLE_TELEMETRY'] = 'true'
 
 def run():
     """
-    Run the crew.
+    Run the crew for multiple emails fetched from Gmail.
     """
-    # inputs = {
-    #     'topic': 'AI LLMs',
-    #     'current_year': str(datetime.now().year)
-    # }
-    inputs = {
-        'sender': 'joe@nitc.ac.in',
-        'subject': 'Assistance for a conference here',
-        'body': '''Hi, 
-
- I am told to nominate student volunteers for the  conference "Towards Lifelong Learning Ecosystems for a Sustainable Future” which will be on Nov 10-12. Shall I recommend your names? You can assist the conference without disrupting your lab duties (as part of TA work). 
-
-Regards,
-Joe''',
-        'Your Name': 'Rahul',
-    }
-
+    from hermes.email_fetcher import fetch_emails_from_gmail
+    
+    print("\n" + "="*80)
+    print("Fetching emails from Gmail...")
+    print("="*80 + "\n")
+    
     try:
-        Hermes().crew().kickoff(inputs=inputs)
+        # Fetch emails from Gmail
+        emails = fetch_emails_from_gmail()
+        
+        if not emails:
+            print("\n" + "="*80)
+            print("No new emails to process.")
+            print("="*80 + "\n")
+            return
+        
+        print(f"Found {len(emails)} new email(s) to process.\n")
+        
+    except FileNotFoundError as e:
+        print(f"\n✗ Error: {e}")
+        print("\nPlease set up Gmail OAuth credentials:")
+        print("1. Go to Google Cloud Console")
+        print("2. Create a project and enable Gmail API")
+        print("3. Create OAuth 2.0 credentials (Desktop app)")
+        print("4. Download credentials.json to project root")
+        return
     except Exception as e:
-        raise Exception(f"An error occurred while running the crew: {e}")
+        print(f"\n✗ Error fetching emails: {e}")
+        return
+
+    # Process each email in the list
+    idx = 1
+    for email_inputs in emails:
+        print(f"\n{'='*80}")
+        print(f"Processing Email {idx}/{len(emails)}")
+        print(f"From: {email_inputs['sender']}")
+        print(f"Subject: {email_inputs['subject']}")
+        print(f"{'='*80}\n")
+        
+        try:
+            result = Hermes().crew().kickoff(inputs=email_inputs)
+            print(f"\n✓ Successfully processed email {idx} from {email_inputs['sender']}")
+        except Exception as e:
+            print(f"\n✗ Error processing email {idx} from {email_inputs['sender']}: {e}")
+            # Continue processing remaining emails even if one fails
+        
+        idx += 1
+    
+    print(f"\n{'='*80}")
+    print(f"Completed processing {len(emails)} email(s)")
+    print(f"{'='*80}\n")
 
 
 def train():

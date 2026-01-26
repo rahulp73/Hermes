@@ -32,6 +32,7 @@ research_task:
     1. Analyze the email body to extract key questions or meeting requests.
     2. (For this test) Simulate retrieving context: Assume the sender is a known professional contact and the user is generally free, unless the email implies a conflict.
     3. Formulate a bulleted list of "Key Points" that the writer must include in the reply.
+    4. You do not have to draft any mail in this task. Just give the key points.
   expected_output: >
     A Context Briefing in this format:
     ACTION: [PROCEED / NO ACTION],
