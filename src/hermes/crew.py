@@ -1,5 +1,7 @@
 from crewai import Agent, Crew, Process, Task, LLM
 from crewai.project import CrewBase, agent, crew, task
+from hermes.tools.gmail_draft_tool import GmailDraftTool
+from hermes.tools.no_action_tool import NoActionTool
 # If you want to run a snippet of code before or after the crew starts,
 # you can use the @before_kickoff and @after_kickoff decorators
 # https://docs.crewai.com/concepts/crews#example-crew-class-with-decorators
@@ -50,7 +52,7 @@ class Hermes():
             config=self.agents_config['Apollo'], # type: ignore[index]
             llm=self.gemma,
             verbose=True,
-            tools=[],
+            tools=[NoActionTool(), GmailDraftTool()],
             # multimodal=True,
         )
 

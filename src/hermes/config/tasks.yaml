@@ -7,7 +7,7 @@ filter_task:
     Your responsibilities are:
     1. Classify the email as 'Spam', 'Newsletter', 'Cold Outreach', or 'Legitimate'.
     2. If it is Spam, Newsletter, or Cold Outreach, mark the status as 'SKIP' and let 'SKIP' be the only output you give.
-    3. Also Check if a Legitimate email needs replying because all mails are not spam, newsletters, or cold outreach yet they still do not need replying because, they just want to convey an information. Also for some emails the sender email starts with 'noreply' or 'no-reply' which means it is an automated email and does not require a reply. In this only output you should be giving out is 'SKIP' and nothing else.
+    3. Also Check if a Legitimate email needs replying because all mails are not spam, newsletters, or cold outreach yet they still do not need replying because, they just want to convey an information. Also for some emails the sender email starts with 'noreply' or 'no-reply' which means it is an automated email and does not require a reply which means a strict 'SKIP' should be given. In this only output you should be giving out is 'SKIP' and nothing else.
     4. So figure out if the email requires a reply or not. If it requires a reply, mark the status as 'REPLY' and determine the:
        - Urgency (NONE/LOW/MEDIUM/HIGH)
        - Required Tone (Formal/Casual/Urgent)
@@ -26,7 +26,7 @@ research_task:
     Read the Status Report provided by the previous agent (Zeus).
 
     CRITICAL CHECK:
-    - If the STATUS is 'SKIP', your output must be exactly: "NO ACTION".
+    - If the STATUS is 'SKIP', your output must be exactly and strictly: "NO ACTION" and nothing else.
 
     If the STATUS is 'REPLY':
     1. Analyze the email body to extract key questions or meeting requests.
@@ -47,14 +47,20 @@ draft_task:
     Read the Context Briefing provided by the previous agent (Athena).
 
     CRITICAL CHECK:
-    - If the ACTION is "NO ACTION", your output must be exactly: "NO ACTION".
+    - If the ACTION is "NO ACTION", your output must be exactly: "NO ACTION" and use the 'NoActionTool' tool.
 
     If the ACTION is 'PROCEED':
     1. Draft a high-quality email reply to "{sender}".
-    2. strict adherence to the TONE determined by Zeus.
+    2. Strict adherence to the TONE determined by Zeus.
     3. Include all KEY POINTS identified by Athena.
-    4. Sign off with "Best regards, [Your Name]".
+    4. Sign off with Best regards, {'YourName}.
+    5. IMPORTANT: After drafting the email, use the 'create_gmail_draft' tool to save it in Gmail.
+       CRITICAL - Use these EXACT values from the input (do NOT modify them):
+       - draft_body: The email text you just drafted
+       - original_email_id: {email_id} (use the exact value, do not modify)
+       - sender: {sender} (use the COMPLETE value including email address, do not extract just the name)
+       - subject: {subject} (use the exact value, do not modify)
+    6. After creating the draft, output a confirmation message.
   expected_output: >
-    The final email draft text. 
-    (Do not include markdown blocks like ```json, just the raw email text).
+    Either "NO ACTION" if no draft is needed, or a confirmation message that the draft was created in Gmail.
   agent: Apollo

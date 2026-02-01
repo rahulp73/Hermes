@@ -6,3 +6,4 @@ __pycache__/
 credentials.json
 token.json
 last_processed_email.txt
+src/hermes/new.json
