@@ -248,7 +248,7 @@ def fetch_emails_from_gmail(max_results: Optional[int] = None) -> List[Dict[str,
     
     # Get max results from parameter, environment, or default to 50
     if max_results is None:
-        max_results = int(os.getenv('MAX_EMAILS_TO_FETCH', '50'))
+        max_results = int(os.getenv('MAX_EMAILS_TO_FETCH', '1'))
     
     fetcher = GmailFetcher(credentials_path, token_path)
     return fetcher.fetch_new_emails(max_results=max_results)

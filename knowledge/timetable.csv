@@ -1,0 +1,11 @@
+Time,Monday,Tuesday,Wednesday,Thursday,Friday
+08:00,,,,,
+09:00,TFML,Topics in Database Design,Intelligent Agents,Topics in Info. Security,Topics in Cryptography
+10:00,Topics in Database Design,Intelligent Agents,Topics in Info. Security,Topics in Cryptography,TFML
+11:00,Intelligent Agents,Topics in Info. Security,Topics in Cryptography,TFML,Topics in Database Design
+12:00,Topics in Info. Security,Topics in Cryptography,TFML,Topics in Database Design,Intelligent Agents
+13:00,Lunch Break,Lunch Break,Lunch Break,Lunch Break,Lunch Break
+14:00,Project Phase-1,,,Project Phase-1,Operating System Lab
+15:00,Project Phase-1,,,Project Phase-1,Operating System Lab
+16:00,Project Phase-1,,,Project Phase-1,Operating System Lab
+17:00,Project Phase-1,,,Project Phase-1,Operating System Lab
