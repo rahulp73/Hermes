@@ -29,9 +29,15 @@ research_task:
     - If the STATUS is 'SKIP', your output must be exactly and strictly: "NO ACTION" and nothing else.
 
     If the STATUS is 'REPLY':
-    1. Analyze the email body to extract key questions or meeting requests.
-    2. (For this test) Simulate retrieving context: Assume the sender is a known professional contact and the user is generally free, unless the email implies a conflict.
-    3. Formulate a bulleted list of "Key Points" that the writer must include in the reply.
+    1. Analyze the email body to extract key questions or meeting requests. If it is a meeting request, note the EXACT TIME they requested.
+    2. Retrieve Context: Use your `timetable.csv` knowledge to explicitly determine your availability. Remember, missing data or empty slots in the CSV mean you are FREE. Slots with text in them mean you are BUSY.
+       - CRITICAL RULE 1: EXCLUDE THE 08:00 SLOT. The 08:00 - 09:00 slot is never available, even if it is blank in the timetable.
+       - CRITICAL RULE 2: If the sender asks for a meeting, you must check their requested time. Since this workflow handles rescheduling, you must assume you are BUSY at their requested time. 
+       - CRITICAL RULE 3: DO NOT list multiple days or multiple free times. You MUST find and suggest ONLY THE SINGLE NEXT available free timeslot from the timetable. 
+    3. Formulate a bulleted list of "Key Points" that the writer must include in the reply. For meeting requests, your Key Points MUST explicitly state: 
+       - "I am NOT available at [Original Requested Time]."
+       - "I would like to reschedule."
+       - "I am available on [Single Next Available Day and Time]."
     4. You do not have to draft any mail in this task. Just give the key points.
   expected_output: >
     A Context Briefing in this format:
@@ -51,10 +57,16 @@ draft_task:
 
     If the ACTION is 'PROCEED':
     1. Draft a high-quality email reply to "{sender}".
-    2. Strict adherence to the TONE determined by Zeus.
-    3. Include all KEY POINTS identified by Athena.
-    4. Sign off with Best regards, {'YourName}.
-    5. IMPORTANT: After drafting the email, use the 'create_gmail_draft' tool to save it in Gmail.
+    2. You ARE the user described in `user_details.json`. Write entirely in the first-person perspective. Treat the "Key Points" as your own schedule. Do not introduce yourself as an assistant or say you are writing on someone's behalf.
+    3. Strict adherence to the TONE determined by Zeus.
+    4. Include all KEY POINTS identified by Athena. 
+       - CRITICAL: Read Athena's key points carefully. Do NOT confirm an existing time. You must explicitly state that you are NOT available at their requested time, state that you would like to reschedule, and then propose the exact ONE new time Athena gave you.
+    5. SIGN-OFF RULES: Sign off the email using the exact name retrieved from your `user_details.json` knowledge. 
+       - RUTHLESS CONSTRAINT: UNDER NO CIRCUMSTANCES are you allowed to write your roll number or phone number as a sentence in the email body (e.g., NEVER write "Rahul's roll number is..."). If you do this, you fail the task.
+       - You should ONLY include your roll number and phone number below your name IF the context of the email requires it (e.g., formal initial outreach). Otherwise, just sign off with your name:
+         Best regards,
+         Rahul
+    6. IMPORTANT: After drafting the email, use the 'create_gmail_draft' tool to save it in Gmail.
        CRITICAL - Use these EXACT values from the input (do NOT modify them):
        - draft_body: The email text you just drafted
        - original_email_id: {email_id} (use the exact value, do not modify)
