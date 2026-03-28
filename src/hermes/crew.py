@@ -1,5 +1,6 @@
 from crewai import Agent, Crew, Process, Task, LLM
 from crewai.project import CrewBase, agent, crew, task
+from hermes.draft_history import get_embedder_config
 from hermes.tools.gmail_draft_tool import GmailDraftTool
 from hermes.tools.no_action_tool import NoActionTool
 from crewai.knowledge.source.csv_knowledge_source import CSVKnowledgeSource
@@ -14,6 +15,8 @@ class Hermes():
 
     agents_config = './config/agents.yaml'
     tasks_config = './config/tasks.yaml'
+
+    embedder_config = get_embedder_config()
 
     json_knowledge_source = JSONKnowledgeSource(
         file_paths=["user_details.json"]
@@ -105,11 +108,5 @@ class Hermes():
             tasks=self.tasks, # Automatically created by the @task decorator
             process=Process.sequential,
             verbose=True,
-            embedder={
-                "provider": "ollama",
-                "config": {
-                    "model_name": "nomic-embed-text",
-                    "url": "http://localhost:11434/api/embeddings",
-                }
-            }
+            embedder=self.embedder_config
         )

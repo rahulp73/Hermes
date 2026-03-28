@@ -22,6 +22,7 @@ train = "hermes.main:train"
 replay = "hermes.main:replay"
 test = "hermes.main:test"
 run_with_trigger = "hermes.main:run_with_trigger"
+inspect_draft_history = "hermes.main:inspect_draft_history"
 
 [build-system]
 requires = ["hatchling"]

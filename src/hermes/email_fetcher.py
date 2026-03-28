@@ -6,6 +6,7 @@ parsing HTML content, and tracking processed emails.
 """
 
 import os
+import re
 from typing import List, Dict, Optional
 from pathlib import Path
 from bs4 import BeautifulSoup
@@ -146,6 +147,13 @@ class GmailFetcher:
             if header['name'].lower() == name.lower():
                 return header['value']
         return ""
+
+    def extract_email_address(self, sender: str) -> str:
+        """Extract a lowercase email address from the From header."""
+        match = re.search(r'<([^>]+)>', sender or '')
+        if match:
+            return match.group(1).strip().lower()
+        return (sender or '').strip().lower()
     
     def fetch_new_emails(self, max_results: int = 10) -> List[Dict[str, str]]:
         """
@@ -209,6 +217,9 @@ class GmailFetcher:
                 
                 email_data = {
                     'sender': self.get_header_value(headers, 'From'),
+                    'sender_email': self.extract_email_address(
+                        self.get_header_value(headers, 'From')
+                    ),
                     'subject': self.get_header_value(headers, 'Subject'),
                     'body': self.parse_email_body(message['payload']),
                     'Your Name': 'Rahul',  # Default user name
@@ -248,7 +259,7 @@ def fetch_emails_from_gmail(max_results: Optional[int] = None) -> List[Dict[str,
     
     # Get max results from parameter, environment, or default to 50
     if max_results is None:
-        max_results = int(os.getenv('MAX_EMAILS_TO_FETCH', '1'))
+        max_results = int(os.getenv('MAX_EMAILS_TO_FETCH', '10'))
     
     fetcher = GmailFetcher(credentials_path, token_path)
     return fetcher.fetch_new_emails(max_results=max_results)

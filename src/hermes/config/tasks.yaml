@@ -1,78 +1,110 @@
 filter_task:
   description: >
     Analyze the incoming email from "{sender}" with subject "{subject}".
+    Sender email address: "{sender_email}"
     The full email body is: 
     "{body}"
 
     Your responsibilities are:
     1. Classify the email as 'Spam', 'Newsletter', 'Cold Outreach', or 'Legitimate'.
-    2. If it is Spam, Newsletter, or Cold Outreach, mark the status as 'SKIP' and let 'SKIP' be the only output you give.
-    3. Also Check if a Legitimate email needs replying because all mails are not spam, newsletters, or cold outreach yet they still do not need replying because, they just want to convey an information. Also for some emails the sender email starts with 'noreply' or 'no-reply' which means it is an automated email and does not require a reply which means a strict 'SKIP' should be given. In this only output you should be giving out is 'SKIP' and nothing else.
-    4. So figure out if the email requires a reply or not. If it requires a reply, mark the status as 'REPLY' and determine the:
+    2. If the email is Spam, Newsletter, Cold Outreach, automated, informational-only, or does not require a reply for any reason, your output must be exactly and only: "SKIP".
+    3. Treat these as SKIP by default:
+       - newsletters, announcements, FYI-only updates, receipts, confirmations, reminders, automated notifications, marketing emails, platform digests, and messages from senders like `noreply` or `no-reply`
+       - emails that only share information and do not ask for a reply or action
+       - system or platform messages from addresses like `notifications@`, `no-reply@`, `noreply@`, `support@`, `security@`, or similar automated senders unless the email body clearly asks you personally to reply
+       - GitHub, Google, bank, auth, security, account, verification, login, password, repository, CI/CD, billing, or monitoring alerts unless they explicitly require a human reply
+    4. SECURITY-ALERT RULE: security advisories, vulnerability alerts, repository notifications, and account/security notices are almost always informational automated notifications and should be SKIP unless the message explicitly asks you to respond to a human.
+    5. MEETING-SAFETY RULE: Do not infer that an email needs a reply just because it contains words like "advisory", "invite", "schedule", "calendar", "follow up", or a date/time. A reply is only required if the email clearly asks the user to reply or take conversational action.
+    6. If you are uncertain whether a reply is needed, choose SKIP.
+    7. Only if a reply is clearly required, output a structured REPLY status report and determine the:
        - Urgency (NONE/LOW/MEDIUM/HIGH)
        - Required Tone (Formal/Casual/Urgent)
     Do not use any tools. Rely solely on the text provided.
   expected_output: >
-    A clear status report in this format:
-    STATUS: [REPLY / SKIP],
-    TYPE: [Category],
-    URGENCY: [NONE/LOW/MEDIUM/HIGH],
-    TONE: [Tone],
-    REASON: [Brief explanation]
+    Output exactly one of these two forms:
+    1. "SKIP"
+    2. If and only if a reply is clearly required:
+       STATUS: REPLY
+       TYPE: [Category]
+       URGENCY: [NONE/LOW/MEDIUM/HIGH]
+       TONE: [Formal/Casual/Urgent]
+       REASON: [Brief explanation]
   agent: Zeus
 
 research_task:
   description: >
-    Read the Status Report provided by the previous agent (Zeus).
+    Read the output provided by the previous agent (Zeus).
+
+    Previous drafted reply history for this sender:
+    "{prior_draft_context}"
 
     CRITICAL CHECK:
-    - If the STATUS is 'SKIP', your output must be exactly and strictly: "NO ACTION" and nothing else.
+    - If Zeus output is exactly "SKIP", or contains "STATUS: SKIP", or otherwise indicates that no reply is needed, your output must be exactly and strictly: "NO ACTION" and nothing else.
+    - If Zeus does not explicitly and clearly output "STATUS: REPLY", you must default to "NO ACTION".
 
-    If the STATUS is 'REPLY':
-    1. Analyze the email body to extract key questions or meeting requests. If it is a meeting request, note the EXACT TIME they requested.
-    2. Retrieve Context: Use your `timetable.csv` knowledge to explicitly determine your availability. Remember, missing data or empty slots in the CSV mean you are FREE. Slots with text in them mean you are BUSY.
+    If Zeus explicitly outputs 'STATUS: REPLY':
+    1. First decide whether the email is actually a meeting request.
+       - If and only if the sender is explicitly asking to meet, proposing a meeting time, asking for your availability, requesting a call, or asking to schedule/reschedule a conversation, set MEETING_REQUEST to YES.
+       - Otherwise set MEETING_REQUEST to NO.
+       - Words like "security advisory", "calendar notification", "release schedule", "timeline", "deadline", "ETA", or any automated status update do NOT make it a meeting request.
+    2. Analyze the email body to extract the key question or request. If it is a meeting request, note the EXACT TIME they requested.
+    3. Only if MEETING_REQUEST is YES, retrieve scheduling context: Use your `timetable.csv` knowledge to explicitly determine your availability. Remember, missing data or empty slots in the CSV mean you are FREE. Slots with text in them mean you are BUSY.
        - CRITICAL RULE 1: EXCLUDE THE 08:00 SLOT. The 08:00 - 09:00 slot is never available, even if it is blank in the timetable.
        - CRITICAL RULE 2: If the sender asks for a meeting, you must check their requested time. Since this workflow handles rescheduling, you must assume you are BUSY at their requested time. 
        - CRITICAL RULE 3: DO NOT list multiple days or multiple free times. You MUST find and suggest ONLY THE SINGLE NEXT available free timeslot from the timetable. 
-    3. Formulate a bulleted list of "Key Points" that the writer must include in the reply. For meeting requests, your Key Points MUST explicitly state: 
+    4. Review the previous drafted reply history and extract only the continuity context that is still relevant to this sender or thread. If there is no prior history, ignore it.
+    5. Formulate a bulleted list of "Key Points" that the writer must include in the reply.
+       - If MEETING_REQUEST is YES, your Key Points MUST explicitly state: 
        - "I am NOT available at [Original Requested Time]."
        - "I would like to reschedule."
        - "I am available on [Single Next Available Day and Time]."
-    4. You do not have to draft any mail in this task. Just give the key points.
+       - If MEETING_REQUEST is NO, your Key Points must stay focused on the actual email topic and must NOT mention availability, rescheduling, meeting times, or being unavailable.
+    6. You do not have to draft any mail in this task. Just give the key points.
   expected_output: >
-    A Context Briefing in this format:
-    ACTION: [PROCEED / NO ACTION],
-    RELATIONSHIP: [Professional / Personal],
-    KEY POINTS:
-    - Point 1,
-    - Point 2
+    Output exactly one of these two forms:
+    1. "NO ACTION"
+    2. If and only if Zeus explicitly said STATUS: REPLY:
+       ACTION: PROCEED
+       RELATIONSHIP: [Professional / Personal]
+       MEETING_REQUEST: [YES / NO]
+       KEY POINTS:
+       - Point 1
+       - Point 2
   agent: Athena
 
 draft_task:
   description: >
     Read the Context Briefing provided by the previous agent (Athena).
 
-    CRITICAL CHECK:
-    - If the ACTION is "NO ACTION", your output must be exactly: "NO ACTION" and use the 'NoActionTool' tool.
+    Previous drafted reply history for this sender:
+    "{prior_draft_context}"
 
-    If the ACTION is 'PROCEED':
+    CRITICAL CHECK:
+    - If Athena output is exactly "NO ACTION", or does not explicitly contain "ACTION: PROCEED", your output must be exactly: "NO ACTION" and use the 'NoActionTool' tool.
+    - Never draft an email unless Athena explicitly produced "ACTION: PROCEED".
+
+    If Athena explicitly outputs 'ACTION: PROCEED':
     1. Draft a high-quality email reply to "{sender}".
     2. You ARE the user described in `user_details.json`. Write entirely in the first-person perspective. Treat the "Key Points" as your own schedule. Do not introduce yourself as an assistant or say you are writing on someone's behalf.
     3. Strict adherence to the TONE determined by Zeus.
     4. Include all KEY POINTS identified by Athena. 
-       - CRITICAL: Read Athena's key points carefully. Do NOT confirm an existing time. You must explicitly state that you are NOT available at their requested time, state that you would like to reschedule, and then propose the exact ONE new time Athena gave you.
-    5. SIGN-OFF RULES: Sign off the email using the exact name retrieved from your `user_details.json` knowledge. 
+       - If and only if Athena says `MEETING_REQUEST: YES`, you must follow the scheduling guidance exactly. Do NOT confirm an existing time. You must explicitly state that you are NOT available at their requested time, state that you would like to reschedule, and then propose the exact ONE new time Athena gave you.
+       - If Athena says `MEETING_REQUEST: NO`, you must NOT mention availability, being unavailable, rescheduling, meeting slots, or proposing another time unless the email genuinely asked about scheduling.
+    5. Use the previous drafted reply history only to maintain continuity with this sender when it is clearly relevant. Never copy outdated facts or reference old drafts explicitly.
+    6. SIGN-OFF RULES: Sign off the email using the exact name retrieved from your `user_details.json` knowledge. 
        - RUTHLESS CONSTRAINT: UNDER NO CIRCUMSTANCES are you allowed to write your roll number or phone number as a sentence in the email body (e.g., NEVER write "Rahul's roll number is..."). If you do this, you fail the task.
        - You should ONLY include your roll number and phone number below your name IF the context of the email requires it (e.g., formal initial outreach). Otherwise, just sign off with your name:
          Best regards,
          Rahul
-    6. IMPORTANT: After drafting the email, use the 'create_gmail_draft' tool to save it in Gmail.
+    7. IMPORTANT: After drafting the email, use the 'create_gmail_draft' tool to save it in Gmail.
        CRITICAL - Use these EXACT values from the input (do NOT modify them):
        - draft_body: The email text you just drafted
        - original_email_id: {email_id} (use the exact value, do not modify)
        - sender: {sender} (use the COMPLETE value including email address, do not extract just the name)
        - subject: {subject} (use the exact value, do not modify)
-    6. After creating the draft, output a confirmation message.
+    8. After creating the draft, output a confirmation message.
   expected_output: >
-    Either "NO ACTION" if no draft is needed, or a confirmation message that the draft was created in Gmail.
+    Output exactly one of these two forms:
+    1. "NO ACTION"
+    2. A confirmation message that the draft was created in Gmail.
   agent: Apollo
