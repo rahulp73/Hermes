@@ -626,7 +626,7 @@ h3 {
 }
 
 /* ─── Buttons ─────────────────────────────────────────────────────── */
-div.stButton > button {
+div.stButton button {
   font-family: 'DM Sans', sans-serif !important;
   font-weight: 400 !important;
   font-size: 0.88rem !important;
@@ -650,7 +650,7 @@ div.stButton > button {
   overflow: hidden;
 }
 
-div.stButton > button::before {
+div.stButton button::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -659,9 +659,9 @@ div.stButton > button::before {
   transition: opacity 0.25s;
 }
 
-div.stButton > button:hover::before { opacity: 1; }
+div.stButton button:hover::before { opacity: 1; }
 
-div.stButton > button:hover {
+div.stButton button:hover {
   background: rgba(255,255,255,0.10) !important;
   border-color: rgba(255,255,255,0.28) !important;
   color: #fff !important;
@@ -672,12 +672,12 @@ div.stButton > button:hover {
   transform: translateY(-2px) !important;
 }
 
-div.stButton > button:active {
+div.stButton button:active {
   transform: translateY(0px) scale(0.98) !important;
 }
 
 /* Primary / CTA button */
-div.stButton > button[kind="primary"] {
+div.stButton button[kind="primary"] {
   background: linear-gradient(
     135deg,
     rgba(95, 195, 228, 0.35) 0%,
@@ -691,7 +691,7 @@ div.stButton > button[kind="primary"] {
     0 0 40px rgba(95,195,228,0.10) !important;
 }
 
-div.stButton > button[kind="primary"]:hover {
+div.stButton button[kind="primary"]:hover {
   background: linear-gradient(
     135deg,
     rgba(95,  195, 228, 0.50) 0%,
