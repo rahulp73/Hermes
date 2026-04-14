@@ -1050,7 +1050,7 @@ def main_ui() -> None:
     st.set_page_config(
         page_title="Hermes",
         layout="wide",
-        page_icon="✦",
+        page_icon="🤖",
         initial_sidebar_state="collapsed",
     )
 
