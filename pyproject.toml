@@ -5,7 +5,7 @@ description = "hermes using crewAI"
 authors = [{ name = "Your Name", email = "you@example.com" }]
 requires-python = ">=3.10,<3.14"
 dependencies = [
-    "crewai[tools]==1.8.1",
+    "crewai[google-genai,tools]==1.8.1",
     "litellm>=1.75.3",
     "langchain-google-community>=2.0.6",
     "beautifulsoup4>=4.12.0",
@@ -13,6 +13,12 @@ dependencies = [
     "google-auth-oauthlib>=1.2.0",
     "google-auth-httplib2>=0.2.0",
     "ollama>=0.6.1",
+    "streamlit>=1.40.0",
+    "fastapi>=0.135.3",
+    "apscheduler>=3.11.2",
+    "pydantic[email]>=2.11.10",
+    "google-generativeai>=0.8.6",
+    "fastapi-sso>=0.17.0",
 ]
 
 [project.scripts]
@@ -23,6 +29,9 @@ replay = "hermes.main:replay"
 test = "hermes.main:test"
 run_with_trigger = "hermes.main:run_with_trigger"
 inspect_draft_history = "hermes.main:inspect_draft_history"
+learn_from_sent_drafts = "hermes.main:learn_from_sent_drafts"
+inspect_learnings = "hermes.main:inspect_learnings"
+hermes_ui = "hermes.ui:main"
 
 [build-system]
 requires = ["hatchling"]

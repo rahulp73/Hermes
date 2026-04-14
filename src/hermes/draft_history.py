@@ -21,7 +21,7 @@ def get_embedder_config() -> dict[str, Any]:
     return {
         "provider": "ollama",
         "config": {
-            "model_name": os.getenv("HERMES_EMBEDDER_MODEL", "nomic-embed-text"),
+            "model": os.getenv("HERMES_EMBEDDER_MODEL", "embeddinggemma"),
             "url": os.getenv(
                 "HERMES_EMBEDDER_URL", "http://localhost:11434/api/embeddings"
             ),

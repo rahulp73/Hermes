@@ -198,6 +198,7 @@ class GmailFetcher:
             
             emails = []
             latest_id = None
+            seen_threads = set()
             
             for msg in messages:
                 msg_id = msg['id']
@@ -206,14 +207,28 @@ class GmailFetcher:
                 if last_id and msg_id == last_id:
                     break
                 
-                # Get full message details
-                message = self.service.users().messages().get(
+                # Only process the LATEST unread message per thread to prevent multiple drafts for the same conversation
+                thread_id = msg.get('threadId')
+                if thread_id in seen_threads:
+                    continue
+                seen_threads.add(thread_id)
+                
+                # Fetch full thread to capture context history, filtering out unsent DRAFTs
+                thread = self.service.users().threads().get(
                     userId='me',
-                    id=msg_id,
-                    format='full'
+                    id=msg['threadId']
                 ).execute()
                 
-                headers = message['payload']['headers']
+                thread_messages = [m for m in thread.get('messages', []) if 'DRAFT' not in m.get('labelIds', [])]
+                
+                # Find the target original unread message inside the thread for main headers
+                target_msg = next((m for m in thread_messages if m['id'] == msg_id), None)
+                if not target_msg:
+                    target_msg = self.service.users().messages().get(
+                        userId='me', id=msg_id, format='full'
+                    ).execute()
+                
+                headers = target_msg['payload']['headers']
                 
                 email_data = {
                     'sender': self.get_header_value(headers, 'From'),
@@ -221,10 +236,28 @@ class GmailFetcher:
                         self.get_header_value(headers, 'From')
                     ),
                     'subject': self.get_header_value(headers, 'Subject'),
-                    'body': self.parse_email_body(message['payload']),
-                    'Your Name': 'Rahul',  # Default user name
+                    'Your Name': 'Rahul',
                     'email_id': msg_id
                 }
+                
+                # Build context limit to maximum of 3 latest messages
+                context_messages = thread_messages[-3:]
+                
+                if len(context_messages) == 1:
+                     email_data['body'] = self.parse_email_body(context_messages[0]['payload'])
+                     email_data['thread_context'] = "No previous thread context."
+                else:
+                    latest_msg = context_messages[-1]
+                    email_data['body'] = self.parse_email_body(latest_msg.get('payload', {}))
+                    
+                    body_parts = []
+                    for idx, tmsg in enumerate(context_messages[:-1], 1):
+                        t_headers = tmsg.get('payload', {}).get('headers', [])
+                        t_sender = self.get_header_value(t_headers, 'From')
+                        t_body = self.parse_email_body(tmsg.get('payload', {}))
+                        role = "YOU (Rahul)" if "rahul" in t_sender.lower() else "SENDER"
+                        body_parts.append(f"--- PREVIOUS EMAIL {idx} (Sent by: {role}) ---\n{t_body}")
+                    email_data['thread_context'] = "\n\n".join(body_parts)
                 
                 emails.append(email_data)
                 
@@ -259,7 +292,7 @@ def fetch_emails_from_gmail(max_results: Optional[int] = None) -> List[Dict[str,
     
     # Get max results from parameter, environment, or default to 50
     if max_results is None:
-        max_results = int(os.getenv('MAX_EMAILS_TO_FETCH', '10'))
+        max_results = int(os.getenv('MAX_EMAILS_TO_FETCH', '6'))
     
     fetcher = GmailFetcher(credentials_path, token_path)
     return fetcher.fetch_new_emails(max_results=max_results)

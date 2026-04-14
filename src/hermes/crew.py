@@ -3,110 +3,101 @@ from crewai.project import CrewBase, agent, crew, task
 from hermes.draft_history import get_embedder_config
 from hermes.tools.gmail_draft_tool import GmailDraftTool
 from hermes.tools.no_action_tool import NoActionTool
-from crewai.knowledge.source.csv_knowledge_source import CSVKnowledgeSource
-from crewai.knowledge.source.json_knowledge_source import JSONKnowledgeSource
-# If you want to run a snippet of code before or after the crew starts,
-# you can use the @before_kickoff and @after_kickoff decorators
-# https://docs.crewai.com/concepts/crews#example-crew-class-with-decorators
+from hermes.tools.query_timetable_tool import QueryTimetableTool
+
 
 @CrewBase
 class Hermes():
     """Hermes crew"""
 
-    agents_config = './config/agents.yaml'
-    tasks_config = './config/tasks.yaml'
+    # @CrewBase resolves these relative to the directory containing this file
+    # (src/hermes/), so 'config/agents.yaml' correctly points to
+    # src/hermes/config/agents.yaml regardless of the working directory.
+    # The original './config/...' form breaks when CWD is the project root.
+    agents_config = 'config/agents.yaml'
+    tasks_config = 'config/tasks.yaml'
 
-    embedder_config = get_embedder_config()
-
-    json_knowledge_source = JSONKnowledgeSource(
-        file_paths=["user_details.json"]
+    # LLM holds no env-dependent secrets, so class-level is fine.
+    gemini = LLM(
+        model="openrouter/google/gemini-2.5-flash",
+        stream=False,     # stream=True breaks CrewAI's tool-call JSON parsing
+        temperature=0.2,  # Low temp needed for strict output format contracts
+        max_tokens=2048,  # Strongly caps requested tokens to fit OpenRouter's 16k free tier allowance
     )
 
-    csv_knowledge_source = CSVKnowledgeSource(
-        file_paths=["timetable.csv"],
-    )
+    # Knowledge sources and embedder_config are moved to properties so they
+    # are instantiated lazily at runtime, after .env has been loaded, not at
+    # import time. Class-level instantiation would run before any dotenv call
+    # in main.py, meaning env vars (API keys, paths) would be missing.
+    @property
+    def embedder_config(self):
+        return get_embedder_config()
 
-    gemma = LLM(
-        model="ollama/gemma3:4b",
-        base_url="http://localhost:11434",
-        stream=True,
-        temperature=0.7,
-    )
-
-    # Learn more about YAML configuration files here:
-    # Agents: https://docs.crewai.com/concepts/agents#yaml-configuration-recommended
-    # Tasks: https://docs.crewai.com/concepts/tasks#yaml-configuration-recommended
-    
-    # If you would like to add tools to your agents, you can learn more about it here:
-    # https://docs.crewai.com/concepts/agents#agent-tools
     @agent
     def Zeus(self) -> Agent:
         return Agent(
-            config=self.agents_config['Zeus'], # type: ignore[index]
-            llm=self.gemma,
+            config=self.agents_config['Zeus'],
+            llm=self.gemini,
             verbose=True,
-            tools=[]
-            # multimodal=True,
+            tools=[],
+            allow_delegation=False,
         )
 
     @agent
     def Athena(self) -> Agent:
         return Agent(
-            config=self.agents_config['Athena'], # type: ignore[index]
-            llm=self.gemma,
+            config=self.agents_config['Athena'],
+            llm=self.gemini,
             verbose=True,
-            tools=[],
-            knowledge_sources=[self.json_knowledge_source, self.csv_knowledge_source],
-            # multimodal=True,
+            tools=[QueryTimetableTool()],
+            allow_delegation=False,
         )
 
     @agent
     def Apollo(self) -> Agent:
         return Agent(
-            config=self.agents_config['Apollo'], # type: ignore[index]
-            llm=self.gemma,
+            config=self.agents_config['Apollo'],
+            llm=self.gemini,
             verbose=True,
             tools=[NoActionTool(), GmailDraftTool()],
-            knowledge_sources=[self.json_knowledge_source],
-            # multimodal=True,
+            allow_delegation=False,
         )
 
-    # To learn more about structured task outputs,
-    # task dependencies, and task callbacks, check out the documentation:
-    # https://docs.crewai.com/concepts/tasks#overview-of-a-task
     @task
     def filter_task(self) -> Task:
         return Task(
-            config=self.tasks_config['filter_task'], # type: ignore[index]
-            agents=[self.Zeus]
+            config=self.tasks_config['filter_task'],
+            agent=self.Zeus(),
         )
 
     @task
     def research_task(self) -> Task:
+        # context= wired here in code; tasks.yaml has no 'context:' key to
+        # avoid double-injection. @CrewBase caches @task methods, so
+        # self.filter_task() returns the same Task instance, not a new one.
         return Task(
-            config=self.tasks_config['research_task'], # type: ignore[index]
-            agents=[self.Athena],
-            context=[self.filter_task()]
+            config=self.tasks_config['research_task'],
+            agent=self.Athena(),
+            context=[self.filter_task()],
         )
 
     @task
     def draft_task(self) -> Task:
+        # Same caching guarantee — self.filter_task() and self.research_task()
+        # return the already-registered Task instances in self.tasks.
         return Task(
-            config=self.tasks_config['draft_task'], # type: ignore[index]
-            agents=[self.Apollo],
-            context=[self.research_task()]
+            config=self.tasks_config['draft_task'],
+            agent=self.Apollo(),
+            context=[self.filter_task(), self.research_task()],
         )
 
     @crew
     def crew(self) -> Crew:
         """Creates the Hermes crew"""
-        # To learn how to add knowledge sources to your crew, check out the documentation:
-        # https://docs.crewai.com/concepts/knowledge#what-is-knowledge
-
         return Crew(
-            agents=self.agents, # Automatically created by the @agent decorator
-            tasks=self.tasks, # Automatically created by the @task decorator
+            agents=self.agents,
+            tasks=self.tasks,
             process=Process.sequential,
             verbose=True,
-            embedder=self.embedder_config
+            max_rpm=10,
         )

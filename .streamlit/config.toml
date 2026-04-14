@@ -1,0 +1,13 @@
+# Opt out of Streamlit usage stats (see terminal welcome message).
+[browser]
+gatherUsageStats = false
+
+# Hide top-right Deploy / developer toolbar (localhost still shows it by default with "auto").
+[client]
+toolbarMode = "viewer"
+
+# No file watching / no prompt to "always rerun" when the script file changes.
+[server]
+runOnSave = false
+allowRunOnSave = false
+fileWatcherType = "none"
