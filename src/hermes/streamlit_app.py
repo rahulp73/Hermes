@@ -739,14 +739,43 @@ div.stButton > button[kind="primary"]:hover {
 }
 
 /* ─── Checkboxes ──────────────────────────────────────────────────── */
-[data-baseweb="checkbox"] span {
-  background: rgba(255,255,255,0.08) !important;
+[data-baseweb="checkbox"] > label > span:first-of-type {
+  background: rgba(255, 255, 255, 0.08) !important;
   border: 1px solid var(--glass-border) !important;
   border-radius: 6px !important;
-  transition: all 0.2s;
+  transition: all 0.2s !important;
 }
 
-[data-baseweb="checkbox"][aria-checked="true"] span {
+/* Checked state — target the SVG tick indicator that BaseWeb injects */
+[data-baseweb="checkbox"] input[type="checkbox"]:checked
+  ~ span,
+[data-baseweb="checkbox"] input[type="checkbox"]:checked
+  + span {
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2)) !important;
+  border-color: transparent !important;
+}
+
+/* Streamlit wraps the real input inside the label — target it directly */
+[data-testid="stCheckbox"] input[type="checkbox"] {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 18px !important;
+  height: 18px !important;
+  cursor: pointer !important;
+  z-index: 1 !important;
+}
+
+[data-testid="stCheckbox"] input[type="checkbox"]:checked
+  + div,
+[data-testid="stCheckbox"] input[type="checkbox"]:checked
+  ~ div {
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2)) !important;
+  border-color: transparent !important;
+}
+
+/* Fallback — override BaseWeb's own checked style wholesale */
+[data-baseweb="checkbox"] [class*="checked"],
+[data-baseweb="checkbox"] [data-checked="true"] {
   background: linear-gradient(135deg, var(--accent-1), var(--accent-2)) !important;
   border-color: transparent !important;
 }
